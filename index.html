@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070915" />
+  <title>AI 담임쌤 몰래 폰하기: 잠입 수업</title>
+  <style>
+    :root{
+      --bg:#070915;
+      --panel:rgba(13,18,38,.82);
+      --line:rgba(255,255,255,.18);
+      --text:#f8fbff;
+      --muted:#aeb9d7;
+      --danger:#ff4d72;
+      --warn:#ffd34d;
+      --ok:#50ffae;
+      --blue:#6fd7ff;
+      --violet:#bf7cff;
+      --shadow:0 18px 60px rgba(0,0,0,.45);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070915;color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overscroll-behavior:none}
+    body{display:grid;place-items:center;background:
+      radial-gradient(circle at 50% -10%,rgba(100,215,255,.30),transparent 40%),
+      radial-gradient(circle at 12% 86%,rgba(191,124,255,.20),transparent 38%),
+      radial-gradient(circle at 84% 92%,rgba(80,255,174,.12),transparent 36%),
+      linear-gradient(160deg,#070915,#12162d 58%,#060914)}
+    #shell{position:relative;width:min(100vw, calc(100vh * 9 / 16));height:min(100vh, calc(100vw * 16 / 9));max-width:520px;max-height:925px;overflow:hidden;border:1px solid rgba(255,255,255,.18);border-radius:28px;background:#11162b;box-shadow:var(--shadow);isolation:isolate}
+    canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#11162b}
+    .safe{position:absolute;left:0;right:0;pointer-events:none;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+    #topHud{top:0;padding-top:max(12px,env(safe-area-inset-top));z-index:8}
+    .topRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 12px}
+    .badge{pointer-events:auto;border:1px solid var(--line);background:rgba(8,12,27,.62);backdrop-filter:blur(10px);border-radius:999px;padding:8px 10px;font-weight:950;font-size:12px;letter-spacing:-.03em;text-shadow:0 0 12px rgba(111,215,255,.5);white-space:nowrap}
+    .badge strong{color:var(--ok)}
+    .badge.warn strong{color:var(--warn)}
+    #menuBtn,#pauseBtn{pointer-events:auto;min-width:48px;height:34px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border-radius:12px;color:white;font-weight:950;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+    #bars{display:grid;gap:6px;margin:10px 12px 0}
+    .meter{height:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.32);border-radius:999px;overflow:hidden;position:relative;box-shadow:inset 0 1px 8px rgba(0,0,0,.35)}
+    .meter span{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:1000;letter-spacing:-.02em;text-shadow:0 1px 4px rgba(0,0,0,.8);z-index:2}
+    .meter i{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:9px;font-style:normal;font-weight:1000;color:rgba(255,255,255,.88);text-shadow:0 1px 4px #000;z-index:2}
+    .fill{height:100%;width:0%;border-radius:999px;transition:width .07s linear, filter .08s linear}
+    #phoneFill{background:linear-gradient(90deg,#50ffae,#6fd7ff,#bf7cff)}
+    #susFill{background:linear-gradient(90deg,#ffd34d,#ff7d4d,#ff4d72)}
+    #batFill{background:linear-gradient(90deg,#52e4ff,#50ffae)}
+    #focusFill{background:linear-gradient(90deg,#bf7cff,#6fd7ff)}
+    #miniHud{display:flex;gap:8px;margin:8px 12px 0;justify-content:center;align-items:center;pointer-events:none}
+    .pill{border:1px solid rgba(255,255,255,.16);background:rgba(5,8,20,.48);border-radius:999px;padding:5px 8px;font-size:10px;font-weight:950;color:#eaf1ff;box-shadow:0 5px 14px rgba(0,0,0,.20);backdrop-filter:blur(8px)}
+    .pill b{color:#6fd7ff}
+    #msgBox{position:absolute;top:148px;left:14px;right:14px;z-index:7;display:flex;justify-content:center;pointer-events:none}
+    #aiMsg{min-height:36px;max-width:96%;padding:9px 13px;border:1px solid rgba(111,215,255,.38);background:rgba(4,8,22,.72);backdrop-filter:blur(10px);border-radius:16px;color:#eaf9ff;font-weight:1000;font-size:13px;line-height:1.2;text-align:center;box-shadow:0 0 24px rgba(111,215,255,.15);opacity:.98;transform:translateY(0);transition:.2s;word-break:keep-all}
+    #centerPop{position:absolute;inset:0;display:none;place-items:center;z-index:20;background:rgba(3,6,16,.64);backdrop-filter:blur(8px);padding:18px}
+    #centerCard{width:100%;max-width:430px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(20,28,61,.95),rgba(8,12,28,.95));border-radius:30px;padding:23px 18px;text-align:center;box-shadow:0 26px 80px rgba(0,0,0,.55)}
+    .mini{font-size:12px;color:var(--muted);font-weight:850;letter-spacing:-.02em}
+    h1{margin:10px 0 8px;font-size:32px;line-height:1.05;letter-spacing:-.08em;text-shadow:0 0 18px rgba(111,215,255,.5),0 0 28px rgba(191,124,255,.28)}
+    h1 b{color:#6fd7ff}
+    #centerText{margin:10px auto 15px;color:#dbe6ff;font-size:14px;line-height:1.5;max-width:350px;font-weight:760;word-break:keep-all}
+    #difficultyGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 8px}
+    .diff{height:38px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:white;font-weight:1000;letter-spacing:-.04em}
+    .diff.on{background:linear-gradient(90deg,rgba(80,255,174,.35),rgba(111,215,255,.30));border-color:rgba(80,255,174,.55);box-shadow:0 0 18px rgba(80,255,174,.16)}
+    .primaryBtn,.subBtn{width:100%;min-height:48px;border:0;border-radius:16px;color:#061022;font-weight:1000;font-size:16px;letter-spacing:-.04em;box-shadow:0 14px 30px rgba(80,255,174,.18);margin-top:8px}
+    .primaryBtn{background:linear-gradient(90deg,#50ffae,#6fd7ff)}
+    .subBtn{background:rgba(255,255,255,.08);color:white;border:1px solid rgba(255,255,255,.18);box-shadow:none}
+    #controls{position:absolute;left:0;right:0;bottom:0;z-index:9;padding:0 14px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px;pointer-events:none}
+    #actionGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;pointer-events:auto}
+    .act{min-height:60px;border:1px solid rgba(255,255,255,.20);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06));color:white;font-weight:1000;font-size:15px;letter-spacing:-.04em;box-shadow:0 10px 22px rgba(0,0,0,.28);touch-action:none;position:relative;overflow:hidden}
+    .act:after{content:"";position:absolute;inset:auto 20% 0;height:2px;background:rgba(255,255,255,.4);filter:blur(2px)}
+    .act small{display:block;font-size:10px;color:rgba(255,255,255,.72);font-weight:850;margin-top:2px}
+    .act:active,.act.pressed{transform:translateY(1px);filter:brightness(1.18)}
+    #phoneBtn{background:linear-gradient(180deg,rgba(80,255,174,.29),rgba(80,255,174,.09));border-color:rgba(80,255,174,.36)}
+    #hideBtn{background:linear-gradient(180deg,rgba(111,215,255,.29),rgba(111,215,255,.08));border-color:rgba(111,215,255,.38)}
+    #studyBtn{background:linear-gradient(180deg,rgba(255,211,77,.29),rgba(255,211,77,.08));border-color:rgba(255,211,77,.38)}
+    #moveGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;pointer-events:auto}
+    .move{height:42px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(7,12,28,.56);color:#dce8ff;font-weight:1000;font-size:13px;touch-action:none}
+    .move.pressed{transform:translateY(1px);filter:brightness(1.18);border-color:rgba(111,215,255,.5)}
+    #toast{position:absolute;left:16px;right:16px;bottom:164px;z-index:10;text-align:center;font-weight:1000;font-size:13px;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none;opacity:0;transform:translateY(8px);transition:.2s;word-break:keep-all}
+    #flash{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,77,114,.10),transparent 72%);transition:opacity .18s}
+    .glitch{animation:glitch .14s 4}
+    @keyframes glitch{0%{transform:translate(0,0)}30%{transform:translate(2px,-1px)}60%{transform:translate(-2px,1px)}100%{transform:translate(0,0)}}
+    .blink{animation:blink .6s steps(1) infinite}
+    @keyframes blink{50%{opacity:.35}}
+    @media (max-height:780px){
+      #msgBox{top:135px} #aiMsg{font-size:12px}.act{min-height:52px;font-size:14px}.move{height:36px}#toast{bottom:145px}h1{font-size:28px}#centerCard{padding:18px 16px}#miniHud{display:none}.meter{height:13px}.badge{font-size:11px;padding:7px 9px}
+    }
+    @media (max-width:360px){
+      .act{font-size:13px}.act small{font-size:9px}.move{font-size:11px}.badge{font-size:10px;min-width:auto}#menuBtn,#pauseBtn{min-width:44px}
+    }
+  </style>
+</head>
+<body>
+  <div id="shell" aria-label="AI 담임쌤 몰래 폰하기 잠입 수업 게임">
+    <canvas id="game"></canvas>
+    <div id="flash"></div>
+
+    <div id="topHud" class="safe">
+      <div class="topRow">
+        <button id="menuBtn">처음</button>
+        <div class="badge">남은 수업 <strong id="timeText">45.0</strong>초</div>
+        <button id="pauseBtn">일시</button>
+      </div>
+      <div id="bars">
+        <div class="meter"><span>몰폰 성공률</span><i id="scoreText">0%</i><div id="phoneFill" class="fill"></div></div>
+        <div class="meter"><span>AI 의심도</span><i id="susText">0%</i><div id="susFill" class="fill"></div></div>
+        <div class="meter"><span>배터리</span><i id="batText">100%</i><div id="batFill" class="fill"></div></div>
+        <div class="meter"><span>집중 위장력</span><i id="focusText">50%</i><div id="focusFill" class="fill"></div></div>
+      </div>
+      <div id="miniHud">
+        <div class="pill">콤보 <b id="comboText">0</b></div>
+        <div class="pill">랭크 <b id="rankText">-</b></div>
+        <div class="pill">최고 <b id="bestText">0%</b></div>
+        <div class="pill">난이도 <b id="diffText">보통</b></div>
+      </div>
+    </div>
+
+    <div id="msgBox"><div id="aiMsg">AI 담임: 수업 시작. 교탁 카메라가 교실을 훑습니다...</div></div>
+    <div id="toast"></div>
+
+    <div id="controls">
+      <div id="actionGrid">
+        <button class="act" id="phoneBtn">📱 몰폰<small>누르고 있으면 성공률↑</small></button>
+        <button class="act" id="hideBtn">📚 숨기기<small>시선 스캔 회피</small></button>
+        <button class="act" id="studyBtn">✍️ 척하기<small>질문·검사 넘기기</small></button>
+      </div>
+      <div id="moveGrid">
+        <button class="move" id="leftBtn">← 왼쪽 자리</button>
+        <button class="move" id="downBtn">자세 낮추기</button>
+        <button class="move" id="rightBtn">오른쪽 자리 →</button>
+      </div>
+    </div>
+
+    <div id="centerPop">
+      <div id="centerCard">
+        <div class="mini" id="cardMini">작전명: 무음 모드</div>
+        <h1 id="cardTitle"><b>AI 담임쌤</b><br>몰래 폰하기</h1>
+        <div id="centerText">
+          AI 담임의 시선이 지나가는 틈에 폰을 확인하세요.<br>스캔은 <b>숨기기</b>, 질문은 <b>척하기</b>, 칠판 보는 순간엔 <b>몰폰</b>!
+        </div>
+        <div id="difficultyGrid">
+          <button class="diff" data-diff="easy">쉬움</button>
+          <button class="diff on" data-diff="normal">보통</button>
+          <button class="diff" data-diff="hard">어려움</button>
+        </div>
+        <button class="primaryBtn" id="startBtn">게임 시작</button>
+        <button class="subBtn" id="copyBtn">몰폰 기록 복사</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const canvas = $('game');
+  const ctx = canvas.getContext('2d', { alpha:false });
+  const shell = $('shell');
+  const centerPop = $('centerPop');
+  const cardMini = $('cardMini');
+  const cardTitle = $('cardTitle');
+  const centerText = $('centerText');
+  const startBtn = $('startBtn');
+  const copyBtn = $('copyBtn');
+  const pauseBtn = $('pauseBtn');
+  const menuBtn = $('menuBtn');
+  const timeText = $('timeText');
+  const phoneFill = $('phoneFill');
+  const susFill = $('susFill');
+  const batFill = $('batFill');
+  const focusFill = $('focusFill');
+  const scoreText = $('scoreText');
+  const susText = $('susText');
+  const batText = $('batText');
+  const focusText = $('focusText');
+  const comboText = $('comboText');
+  const rankText = $('rankText');
+  const bestText = $('bestText');
+  const diffText = $('diffText');
+  const aiMsg = $('aiMsg');
+  const toast = $('toast');
+  const flash = $('flash');
+  const phoneBtn = $('phoneBtn');
+  const hideBtn = $('hideBtn');
+  const studyBtn = $('studyBtn');
+  const leftBtn = $('leftBtn');
+  const rightBtn = $('rightBtn');
+  const downBtn = $('downBtn');
+  const diffButtons = Array.from(document.querySelectorAll('.diff'));
+
+  const DIFF = {
+    easy:{name:'쉬움', time:50, scan:0.82, sus:0.78, gain:1.08, events:1.10},
+    normal:{name:'보통', time:45, scan:1.00, sus:1.00, gain:1.00, events:1.00},
+    hard:{name:'어려움', time:42, scan:1.18, sus:1.18, gain:.94, events:.82}
+  };
+
+  let W = 900, H = 1600, DPR = 1, selectedDiff = 'normal';
+  const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+  const lerp = (a,b,t)=>a+(b-a)*t;
+  const rand = (a,b)=>a+Math.random()*(b-a);
+  const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+  function safeGet(key, fallback){ try{ return localStorage.getItem(key) || fallback; }catch(e){ return fallback; } }
+  function safeSet(key, value){ try{ localStorage.setItem(key, String(value)); }catch(e){} }
+  function getBest(){ return Number(safeGet('aiTeacherPhoneBestScore잠입 수업','0')) || 0; }
+  function setBest(v){ safeSet('aiTeacherPhoneBestScore잠입 수업', Math.max(getBest(), Math.round(v))); }
+
+  function resize(){
+    const r = shell.getBoundingClientRect();
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.floor(r.width * DPR));
+    canvas.height = Math.max(1, Math.floor(r.height * DPR));
+    canvas.style.width = r.width + 'px';
+    canvas.style.height = r.height + 'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    W = r.width; H = r.height;
+  }
+  window.addEventListener('resize', resize, {passive:true});
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120), {passive:true});
+  resize();
+
+  const audio = {
+    ctx:null, enabled:false,
+    unlock(){
+      if(this.enabled) return;
+      try{ this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.enabled = true; }catch(e){ this.enabled = false; }
+    },
+    beep(type='ok'){
+      if(!this.enabled || !this.ctx) return;
+      const c=this.ctx, now=c.currentTime;
+      const o=c.createOscillator(), g=c.createGain();
+      const map={ok:[620,.045,.025], warn:[180,.09,.05], scan:[860,.035,.02], win:[740,.12,.045], lose:[120,.16,.06], tick:[520,.025,.018]};
+      const [freq,dur,vol]=map[type]||map.ok;
+      o.frequency.setValueAtTime(freq, now);
+      if(type==='win') o.frequency.exponentialRampToValueAtTime(freq*1.7, now+dur);
+      if(type==='lose') o.frequency.exponentialRampToValueAtTime(Math.max(40,freq*.55), now+dur);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(vol, now+.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now+dur);
+      o.connect(g).connect(c.destination); o.start(now); o.stop(now+dur+.02);
+    }
+  };
+  function buzz(ms=20){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+  const msgList = [
+    'AI 담임: 고개가 책상 쪽으로 3도 내려갔습니다.',
+    'AI 담임: 책상 아래 희미한 빛을 확인 중입니다.',
+    'AI 담임: 엄지 움직임이 너무 빠릅니다.',
+    'AI 담임: 시선이 칠판에서 벗어났습니다.',
+    'AI 담임: 주머니 쪽 진동 신호를 감지했습니다.',
+    'AI 담임: 교과서 페이지가 계속 그대로입니다.',
+    'AI 담임: 옆자리 눈치 보기 패턴을 감지했습니다.',
+    'AI 담임: 교탁 카메라가 책상 아래를 천천히 훑습니다.'
+  ];
+  const dangerMsg = [
+    '🚨 시선 스캔 접근! 지금 폰 보이면 압수',
+    '🚨 담임쌤 시선 고정! 바로 숨기기!',
+    '🚨 책상 아래 화면빛이 새고 있습니다',
+    '🚨 교탁 카메라가 네 자리로 회전 중',
+    '🚨 손동작 추적 중! 엄지 멈춰!'
+  ];
+
+  const state = {
+    mode:'menu', paused:false, t:0, last:performance.now(), time:45,
+    score:0, suspicion:0, battery:100, focus:50,
+    playerX:0, playerTarget:0, duck:0,
+    phoneHeld:false, hideHeld:false, studyHeld:false, leftHeld:false, rightHeld:false, downHeld:false,
+    scanAngle:-0.95, scanSpeed:0.95, teacherMode:'sweep', teacherTimer:0,
+    event:null, eventTimer:0, eventMax:1,
+    combo:0, comboCount:0, rank:'-', perfectWindow:0, result:'', shake:0, msgTimer:0,
+    particles:[], scanAlert:0, phoneGlow:0, flash:0, difficulty:1, diff:'normal', best:0,
+    grace:0, blindSpot:0, bonusTimer:0, tipTimer:0, eventCooldown:0, warnedLowBattery:false,
+    stats:{scansDodged:0, questionsAnswered:0, riskyPhone:0, maxCombo:0, mistakes:0}
+  };
+
+  function setMessage(text, urgent=false){
+    aiMsg.textContent = text;
+    aiMsg.style.borderColor = urgent ? 'rgba(255,77,114,.78)' : 'rgba(111,215,255,.38)';
+    aiMsg.style.boxShadow = urgent ? '0 0 28px rgba(255,77,114,.30)' : '0 0 24px rgba(111,215,255,.15)';
+    aiMsg.classList.remove('glitch');
+    void aiMsg.offsetWidth;
+    aiMsg.classList.toggle('glitch', urgent);
+    state.msgTimer = urgent ? 2.7 : 2.2;
+  }
+  function showToast(text){
+    toast.textContent = text;
+    toast.style.opacity = '1';
+    toast.style.transform = 'translateY(0)';
+    clearTimeout(showToast._id);
+    showToast._id = setTimeout(()=>{
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(8px)';
+    }, 1200);
+  }
+  function flashScreen(power=.35){
+    state.flash = Math.max(state.flash, power);
+    flash.style.opacity = String(Math.min(.7, power));
+    clearTimeout(flashScreen._id);
+    flashScreen._id = setTimeout(()=>{ flash.style.opacity='0'; }, 120);
+  }
+
+  function rankFrom(score, sus, combo){
+    if(score >= 100 && sus < 18 && combo >= 9) return 'SSS';
+    if(score >= 100 && sus < 35) return 'S';
+    if(score >= 90 && sus < 55) return 'A';
+    if(score >= 80) return 'B';
+    if(score >= 60) return 'C';
+    return 'D';
+  }
+
+  function reset(){
+    const d = DIFF[selectedDiff];
+    Object.assign(state, {
+      mode:'play', paused:false, t:0, time:d.time, score:0, suspicion:0, battery:100, focus:55,
+      playerX:0, playerTarget:0, duck:0, phoneHeld:false, hideHeld:false, studyHeld:false,
+      leftHeld:false, rightHeld:false, downHeld:false, scanAngle:-0.95, scanSpeed:0.85*d.scan,
+      teacherMode:'sweep', teacherTimer:rand(2.0,4.0)*d.events, event:null, eventTimer:0, eventMax:1,
+      combo:0, comboCount:0, rank:'-', perfectWindow:.9, result:'', shake:0, msgTimer:0,
+      particles:[], scanAlert:0, phoneGlow:0, flash:0, difficulty:1, diff:selectedDiff, best:getBest(),
+      grace:.75, blindSpot:rand(2.0,3.8), bonusTimer:0, tipTimer:2.5, eventCooldown:2.0, warnedLowBattery:false,
+      stats:{scansDodged:0, questionsAnswered:0, riskyPhone:0, maxCombo:0, mistakes:0}
+    });
+    centerPop.style.display='none';
+    pauseBtn.textContent='일시';
+    diffText.textContent = d.name;
+    bestText.textContent = `${getBest()}%`;
+    setMessage('AI 담임: 수업 시작. 책상 아래 움직임을 감시합니다.');
+    audio.beep('tick');
+  }
+
+  function showMenu(){
+    state.mode='menu'; state.paused=false;
+    cardMini.textContent='작전명: 무음 모드';
+    cardTitle.innerHTML='<b>AI 담임쌤</b><br>몰래 폰하기';
+    centerText.innerHTML='AI 담임의 시선이 지나가는 틈에 폰을 확인하세요.<br>스캔은 <b>숨기기</b>, 질문은 <b>척하기</b>, 칠판 보는 순간엔 <b>몰폰</b>!';
+    startBtn.textContent='게임 시작';
+    centerPop.style.display='grid';
+    bestText.textContent = `${getBest()}%`;
+    diffText.textContent = DIFF[selectedDiff].name;
+  }
+
+  function finish(win, reason){
+    state.mode='end'; state.paused=false;
+    const percent = Math.round(state.score);
+    const sus = Math.round(state.suspicion);
+    setBest(percent);
+    const rank = rankFrom(percent, sus, state.stats.maxCombo);
+    const grade = win ? (rank==='SSS' ? '전설의 은밀함' : rank==='S' ? 'S급 몰폰 장인' : rank==='A' ? '아슬아슬 성공' : '생존 성공') : (percent >= 85 ? '1초만 더 했으면...' : '담임 레이더 희생자');
+    state.result = `AI 담임쌤 몰래 폰하기 결과: ${grade} / 랭크 ${rank} / 몰폰 ${percent}% / 의심도 ${sus}% / 최대콤보 ${state.stats.maxCombo}`;
+    cardMini.textContent = win ? '작전 성공' : '압수 위기';
+    cardTitle.innerHTML = win ? '<b>몰폰 성공</b><br>살아남았다' : '<b>AI 감지</b><br>압수 엔딩';
+    centerText.innerHTML = `${reason}<br><br><b>${grade}</b> · 랭크 ${rank}<br>몰폰 ${percent}% · 의심도 ${sus}% · 최대콤보 ${state.stats.maxCombo}<br><span style="color:#aeb9d7">질문방어 ${state.stats.questionsAnswered}회 / 스캔회피 ${state.stats.scansDodged}회</span><br><br><span style="color:#6fd7ff">다음 목표: 의심도 30% 이하로 탈출</span>`;
+    startBtn.textContent='다시 하기';
+    centerPop.style.display='grid';
+    audio.beep(win ? 'win' : 'lose');
+    buzz(win ? [30,20,30] : 120);
+    flashScreen(win ? .25 : .55);
+  }
+
+  function setHeld(btn, key, val){
+    if(state[key] === val) return;
+    state[key] = val;
+    btn.classList.toggle('pressed', val);
+    if(val){ audio.unlock(); }
+  }
+  function bindHold(btn, key){
+    btn.addEventListener('pointerdown', e=>{ e.preventDefault(); setHeld(btn,key,true); try{ btn.setPointerCapture(e.pointerId); }catch(err){} });
+    btn.addEventListener('pointerup', e=>{ e.preventDefault(); setHeld(btn,key,false); });
+    btn.addEventListener('pointercancel', e=>{ e.preventDefault(); setHeld(btn,key,false); });
+    btn.addEventListener('lostpointercapture', ()=> setHeld(btn,key,false));
+    btn.addEventListener('pointerleave', e=>{ if(e.buttons===0) setHeld(btn,key,false); });
+  }
+  bindHold(phoneBtn,'phoneHeld'); bindHold(hideBtn,'hideHeld'); bindHold(studyBtn,'studyHeld');
+  bindHold(leftBtn,'leftHeld'); bindHold(rightBtn,'rightHeld'); bindHold(downBtn,'downHeld');
+
+  window.addEventListener('blur', () => { state.phoneHeld=false; state.hideHeld=false; state.studyHeld=false; state.leftHeld=false; state.rightHeld=false; state.downHeld=false; }, {passive:true});
+  window.addEventListener('keydown', e=>{
+    if(e.repeat) return;
+    if(['Space','ArrowLeft','ArrowRight','ArrowDown'].includes(e.code)) e.preventDefault();
+    if(e.code==='Space') state.phoneHeld=true;
+    if(e.code==='KeyS') state.hideHeld=true;
+    if(e.code==='KeyD') state.studyHeld=true;
+    if(e.code==='ArrowLeft') state.leftHeld=true;
+    if(e.code==='ArrowRight') state.rightHeld=true;
+    if(e.code==='ArrowDown') state.downHeld=true;
+    if(e.code==='KeyP') togglePause();
+  });
+  window.addEventListener('keyup', e=>{
+    if(e.code==='Space') state.phoneHeld=false;
+    if(e.code==='KeyS') state.hideHeld=false;
+    if(e.code==='KeyD') state.studyHeld=false;
+    if(e.code==='ArrowLeft') state.leftHeld=false;
+    if(e.code==='ArrowRight') state.rightHeld=false;
+    if(e.code==='ArrowDown') state.downHeld=false;
+  });
+
+  startBtn.addEventListener('click', () => { audio.unlock(); if(state.paused){ togglePause(); } else { reset(); } });
+  menuBtn.addEventListener('click', showMenu);
+  pauseBtn.addEventListener('click', togglePause);
+  diffButtons.forEach(btn => btn.addEventListener('click', () => {
+    selectedDiff = btn.dataset.diff;
+    diffButtons.forEach(b => b.classList.toggle('on', b === btn));
+    diffText.textContent = DIFF[selectedDiff].name;
+    showToast(`난이도: ${DIFF[selectedDiff].name}`);
+    audio.unlock(); audio.beep('tick');
+  }));
+  copyBtn.addEventListener('click', async ()=>{
+    const text = state.result || 'AI 담임쌤 몰래 폰하기 기록: 나는 AI 담임의 감시망을 뚫었다.';
+    try{
+      await navigator.clipboard.writeText(text);
+      showToast('몰폰 기록 복사 완료!');
+    }catch(err){
+      const box=document.createElement('textarea');
+      box.value=text; box.style.position='fixed'; box.style.left='-9999px'; document.body.appendChild(box); box.select();
+      try{ document.execCommand('copy'); showToast('몰폰 기록 복사 완료!'); }
+      catch(e){ showToast('복사 실패: 결과 기록을 길게 눌러 복사해줘'); }
+      box.remove();
+    }
+  });
+  function togglePause(){
+    if(state.mode!=='play') return;
+    state.paused = !state.paused;
+    pauseBtn.textContent = state.paused ? '계속' : '일시';
+    if(state.paused){
+      cardMini.textContent='PAUSED';
+      cardTitle.innerHTML='<b>책상 밑 대기</b><br>숨 고르기';
+      centerText.innerHTML='잠깐 숨을 고르는 중입니다.<br>계속하려면 아래 <b>계속하기</b> 버튼을 누르세요.';
+      startBtn.textContent='계속하기';
+      centerPop.style.display='grid';
+    } else {
+      centerPop.style.display='none';
+      state.last = performance.now();
+    }
+  }
+  centerPop.addEventListener('click', e=>{ if(e.target === centerPop && state.paused) togglePause(); });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+
+  function spawnParticle(x,y,txt,color){ state.particles.push({x,y,txt,color,life:1,vy:rand(-55,-92),vx:rand(-22,22),rot:rand(-0.18,0.18),size:rand(.86,1.15)}); }
+  function playerScreenX(){ return W*0.5 + state.playerX * W*0.24; }
+  function teacherEye(){ return {x:W*.5, y:H*.238}; }
+  function scanAtPlayer(){
+    if(state.blindSpot > 0) return false;
+    const px = playerScreenX(); const {x:tx,y:ty} = teacherEye();
+    const dx = px - tx; const dy = H*0.64 - ty;
+    const ang = Math.atan2(dx, dy);
+    const diff = Math.abs(Math.atan2(Math.sin(ang - state.scanAngle), Math.cos(ang - state.scanAngle)));
+    const wide = state.teacherMode === 'stare' ? 0.42 : state.teacherMode === 'inspect' ? 0.62 : 0.29;
+    return diff < wide || state.teacherMode === 'inspect';
+  }
+
+  function triggerEvent(){
+    const r = Math.random();
+    if(r < .28){
+      state.event='question'; state.eventMax=2.15; state.eventTimer=state.eventMax;
+      setMessage('❓ 담임쌤: 방금 설명한 공식, 네가 말해볼래?', true);
+      showToast('척하기로 필기하는 척!'); audio.beep('warn'); buzz(25);
+    } else if(r < .51){
+      state.teacherMode='stare'; state.teacherTimer=1.48;
+      state.scanAngle = Math.atan2((playerScreenX()-W*.5), H*.39);
+      setMessage(pick(dangerMsg), true);
+      showToast('책상 밑으로 숨기기!'); audio.beep('scan'); buzz(20);
+    } else if(r < .71){
+      state.event='notification'; state.eventMax=1.95; state.eventTimer=state.eventMax;
+      setMessage('🔔 주머니에서 진동! 책으로 눌러 숨겨!', true);
+      showToast('숨기지 않으면 진동 소리 들림'); audio.beep('warn'); buzz([18,25,18]);
+    } else if(r < .86){
+      state.teacherMode='inspect'; state.teacherTimer=1.25;
+      setMessage('🧠 정밀 시선검사! 폰 끄고 필기하는 척!', true);
+      state.event='inspection'; state.eventMax=1.65; state.eventTimer=state.eventMax;
+      audio.beep('scan'); buzz(35);
+    } else {
+      state.blindSpot = rand(1.5,2.35);
+      state.bonusTimer = state.blindSpot;
+      setMessage('✅ 담임쌤이 칠판을 등졌다! 지금이 몰폰 찬스!', false);
+      showToast('칠판 찬스: 지금 몰폰하면 빠르게 오른다'); audio.beep('ok');
+    }
+  }
+
+  function addCombo(amount=1){
+    state.combo += amount;
+    const newCount = Math.floor(state.combo);
+    if(newCount > state.comboCount){
+      state.comboCount = newCount;
+      state.stats.maxCombo = Math.max(state.stats.maxCombo, newCount);
+      if(newCount > 0 && newCount % 5 === 0){ spawnParticle(playerScreenX(), H*.61, `${newCount}콤보!`, '#bf7cff'); audio.beep('ok'); }
+    }
+  }
+  function breakCombo(){
+    if(state.comboCount >= 4) spawnParticle(playerScreenX(), H*.62, '콤보 끊김', '#ff4d72');
+    state.combo = 0; state.comboCount = 0;
+  }
+
+  function updateEvent(dt){
+    if(!state.event) return;
+    state.eventTimer -= dt;
+    if(state.event === 'question'){
+      if(state.studyHeld){
+        spawnParticle(playerScreenX(), H*.62, '필기 위장 성공!', '#ffd34d');
+        state.suspicion = Math.max(0, state.suspicion - 12); state.focus = clamp(state.focus+12,0,100); state.score += 2.8; state.stats.questionsAnswered++;
+        state.event=null; state.eventTimer=0; addCombo(1.5); setMessage('AI 담임: 칠판을 보고 있는 것으로 판단합니다.'); audio.beep('ok');
+      } else if(state.phoneHeld){ state.suspicion += 30*dt*DIFF[state.diff].sus; state.stats.riskyPhone += dt; }
+    } else if(state.event === 'notification'){
+      if(state.hideHeld){
+        spawnParticle(playerScreenX(), H*.62, '진동 차단', '#6fd7ff');
+        state.event=null; state.eventTimer=0; state.suspicion = Math.max(0, state.suspicion - 6); state.stats.scansDodged++;
+        addCombo(1.2); setMessage('AI 담임: 진동 신호가 사라졌습니다.'); audio.beep('ok');
+      } else { state.suspicion += 15*dt*DIFF[state.diff].sus; state.shake = Math.max(state.shake, .45); }
+    } else if(state.event === 'inspection'){
+      if(state.studyHeld && !state.phoneHeld){
+        spawnParticle(playerScreenX(), H*.62, '위장 성공', '#50ffae');
+        state.event=null; state.eventTimer=0; state.focus = clamp(state.focus+14,0,100); state.suspicion = Math.max(0, state.suspicion - 9); state.stats.scansDodged++;
+        addCombo(1.2); setMessage('AI 담임: 필기 자세 정상. 감시를 해제합니다.'); audio.beep('ok');
+      } else if(state.phoneHeld){ state.suspicion += 36*dt*DIFF[state.diff].sus; state.shake = Math.max(state.shake, .5); }
+    }
+    if(state.event && state.eventTimer <= 0){
+      if(state.event === 'question'){ state.suspicion += 18; state.focus -= 12; setMessage('AI 담임: 대답이 늦었습니다. 수상함 +18%', true); }
+      if(state.event === 'notification'){ state.suspicion += 14; setMessage('AI 담임: 알림 진동 감지. 수상함 +14%', true); }
+      if(state.event === 'inspection'){ state.suspicion += 20; state.focus -= 16; setMessage('AI 담임: 시선검사 실패. 수상함 +20%', true); }
+      state.stats.mistakes++; breakCombo(); audio.beep('lose'); buzz(80); flashScreen(.45); state.shake = .8; state.event=null;
+    }
+  }
+
+  function update(dt){
+    if(state.mode !== 'play' || state.paused) return;
+    const d = DIFF[state.diff];
+    state.t += dt; state.time -= dt; state.msgTimer -= dt; state.eventCooldown -= dt;
+    state.difficulty = 1 + ((d.time-state.time)/58);
+    state.shake = Math.max(0, state.shake - dt*8);
+    state.scanAlert = Math.max(0, state.scanAlert - dt*2.8);
+    state.grace = Math.max(0, state.grace - dt);
+    state.blindSpot = Math.max(0, state.blindSpot - dt);
+    state.bonusTimer = Math.max(0, state.bonusTimer - dt);
+    state.perfectWindow = Math.max(0, state.perfectWindow - dt);
+    state.tipTimer -= dt;
+
+    if(state.leftHeld) state.playerTarget -= dt*2.25;
+    if(state.rightHeld) state.playerTarget += dt*2.25;
+    state.playerTarget = clamp(state.playerTarget, -1, 1);
+    state.playerX = lerp(state.playerX, state.playerTarget, 1 - Math.pow(.00008, dt));
+    const wantsDuck = state.downHeld || state.hideHeld;
+    state.duck = lerp(state.duck, wantsDuck ? 1 : 0, 1 - Math.pow(.00008, dt));
+
+    if(state.teacherMode === 'sweep'){
+      state.scanAngle += state.scanSpeed * dt * d.scan;
+      if(state.scanAngle > 1.07){ state.scanAngle=1.07; state.scanSpeed = -Math.abs(state.scanSpeed) * rand(.9,1.12); }
+      if(state.scanAngle < -1.07){ state.scanAngle=-1.07; state.scanSpeed = Math.abs(state.scanSpeed) * rand(.9,1.12); }
+    } else if(state.teacherMode === 'stare'){
+      const targetAng = Math.atan2((playerScreenX()-W*.5), H*.39);
+      state.scanAngle = lerp(state.scanAngle, targetAng, 1 - Math.pow(.006, dt));
+    } else if(state.teacherMode === 'inspect'){
+      state.scanAngle = Math.sin(state.t*10)*0.08;
+    }
+
+    state.teacherTimer -= dt;
+    if(state.teacherTimer <= 0 && state.eventCooldown <= 0){
+      if(state.teacherMode !== 'sweep'){
+        state.teacherMode='sweep'; state.teacherTimer = rand(2.1,4.5) * d.events / state.difficulty; setMessage(pick(msgList));
+      } else {
+        triggerEvent(); state.teacherTimer = rand(2.7,5.1) * d.events / state.difficulty; state.eventCooldown = 1.05;
+      }
+    }
+
+    updateEvent(dt);
+
+    const watched = scanAtPlayer();
+    const usingPhone = state.phoneHeld && !state.hideHeld && state.battery > 0;
+    const hiddenPhone = state.phoneHeld && state.hideHeld && state.battery > 0;
+    const wellHidden = state.hideHeld || state.duck > .62 || state.blindSpot > 0;
+
+    if(watched) state.scanAlert = Math.max(state.scanAlert, .8);
+
+    if(usingPhone || hiddenPhone){
+      state.phoneGlow = lerp(state.phoneGlow, 1, 1 - Math.pow(.0001, dt));
+      state.battery -= (usingPhone ? 9.2 : 7.7) * dt;
+      const bonus = state.bonusTimer > 0 ? 1.55 : 1;
+      const focusBonus = 1 + (state.focus-50)/180;
+      const safe = !watched || wellHidden || state.grace > 0;
+      if(safe){
+        const baseGain = (hiddenPhone ? 4.2 : 5.7) * d.gain * bonus * focusBonus;
+        state.score += baseGain * dt;
+        state.suspicion += (hiddenPhone ? .48 : 1.25) * dt * d.sus;
+        addCombo(dt*2.05);
+        state.focus = clamp(state.focus - (hiddenPhone ? .7 : 1.8)*dt, 0, 100);
+        if(Math.floor(state.combo*2) !== Math.floor((state.combo-dt*2.05)*2)) spawnParticle(playerScreenX()+rand(-18,18), H*.63+rand(-8,10), '+몰폰', '#50ffae');
+      } else {
+        state.suspicion += 28 * dt * d.sus;
+        state.stats.riskyPhone += dt; state.shake = Math.max(state.shake, .68); state.focus = clamp(state.focus - 7*dt,0,100);
+        if(Math.random()<dt*5) spawnParticle(playerScreenX(), H*.60, '화면빛!', '#ff4d72');
+        if(state.msgTimer <= 0) { setMessage('🚨 책상 아래 초록빛 감지! 당장 숨겨!', true); audio.beep('warn'); buzz(25); }
+        breakCombo();
+      }
+    } else {
+      state.phoneGlow = lerp(state.phoneGlow, 0, 1 - Math.pow(.0003, dt));
+      state.combo = Math.max(0, state.combo-dt*1.65); state.comboCount = Math.floor(state.combo);
+      state.battery = Math.min(100, state.battery + (state.studyHeld ? 1.15 : .36)*dt);
+      state.suspicion = Math.max(0, state.suspicion - (state.studyHeld ? 4.4 : 1.75)*dt);
+      state.focus = clamp(state.focus + (state.studyHeld ? 5.2 : .9)*dt,0,100);
+    }
+
+    if(state.hideHeld){ state.suspicion = Math.max(0, state.suspicion - 3.6*dt); }
+    if(state.studyHeld && state.phoneHeld){ state.suspicion += 5.2*dt*d.sus; state.focus -= 2.5*dt; }
+    if(state.downHeld && !state.phoneHeld){ state.suspicion = Math.max(0, state.suspicion - 1.2*dt); }
+    if(state.battery < 18 && !state.warnedLowBattery){ state.warnedLowBattery = true; setMessage('🔋 배터리 18% 이하! 잠깐 필기하는 척하며 충전해!', true); }
+    if(state.tipTimer <= 0 && state.msgTimer <= 0){
+      state.tipTimer = rand(5.0,7.5);
+      if(state.suspicion > 65) setMessage('작전 메모: 폰을 잠깐 멈추고 척하기를 누르면 의심도가 내려갑니다.');
+      else if(state.battery < 30) setMessage('작전 메모: 척하기를 유지하면 배터리가 조금씩 회복됩니다.');
+      else setMessage(pick(msgList));
+    }
+
+    state.score = clamp(state.score,0,100); state.suspicion = clamp(state.suspicion,0,110); state.battery = clamp(state.battery,0,100); state.focus = clamp(state.focus,0,100);
+    state.rank = rankFrom(state.score, state.suspicion, state.stats.maxCombo);
+
+    if(state.score >= 100) finish(true, '종 치기 전에 목표 화면을 전부 확인했다!');
+    else if(state.suspicion >= 100) finish(false, 'AI 담임의 의심도가 100%가 되어 휴대폰 압수 엔딩...');
+    else if(state.time <= 0){ if(state.score >= 80) finish(true, '종이 울렸다! 마지막 순간까지 들키지 않았다.'); else finish(false, '종은 울렸지만 목표 화면을 다 확인하지 못했다...'); }
+
+    for(let i=state.particles.length-1;i>=0;i--){ const p=state.particles[i]; p.life -= dt*1.1; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 62*dt; if(p.life<=0) state.particles.splice(i,1); }
+
+    phoneFill.style.width = state.score.toFixed(1)+'%'; susFill.style.width = clamp(state.suspicion,0,100).toFixed(1)+'%'; batFill.style.width = state.battery.toFixed(1)+'%'; focusFill.style.width = state.focus.toFixed(1)+'%';
+    scoreText.textContent = `${Math.round(state.score)}%`; susText.textContent = `${Math.round(clamp(state.suspicion,0,100))}%`; batText.textContent = `${Math.round(state.battery)}%`; focusText.textContent = `${Math.round(state.focus)}%`;
+    comboText.textContent = String(Math.max(0,Math.floor(state.combo))); rankText.textContent = state.rank; bestText.textContent = `${Math.max(getBest(), Math.round(state.score))}%`; timeText.textContent = Math.max(0,state.time).toFixed(1);
+    susFill.style.filter = state.suspicion > 70 ? 'brightness(1.25) saturate(1.4)' : 'none'; batFill.style.filter = state.battery < 20 ? 'brightness(1.25) saturate(1.6)' : 'none';
+  }
+
+  function roundRect(x,y,w,h,r,fill,stroke){
+    ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); if(fill) ctx.fill(); if(stroke) ctx.stroke();
+  }
+  function drawDesk(x,y,w,h,alpha=1){
+    ctx.save(); ctx.globalAlpha=alpha; ctx.fillStyle='rgba(66,44,35,.96)'; roundRect(x-w/2,y,w,h,12,true,false); ctx.fillStyle='rgba(255,255,255,.08)'; roundRect(x-w/2+5,y+4,w-10,h*.18,8,true,false); ctx.strokeStyle='rgba(0,0,0,.26)'; ctx.lineWidth=2; roundRect(x-w/2,y,w,h,12,false,true); ctx.fillStyle='rgba(25,20,24,.72)'; ctx.fillRect(x-w*.42,y+h,w*.08,h*.55); ctx.fillRect(x+w*.34,y+h,w*.08,h*.55); ctx.restore();
+  }
+  function drawStudent(x,y,scale,active=false){
+    ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale); const duck = state.duck; ctx.translate(0, duck*22);
+    ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0,56,48,12,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#384a76'; roundRect(-30,8,60,58,18,true,false);
+    ctx.fillStyle='#f2c39a'; ctx.beginPath(); ctx.arc(0,-16,27,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#26213b'; ctx.beginPath(); ctx.arc(0,-27,29,Math.PI,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#101622'; ctx.beginPath(); ctx.arc(-10,-16,3,0,Math.PI*2); ctx.arc(12,-16,3,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#392a2a'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(2,-7,9,0.15,Math.PI-.15); ctx.stroke();
+    ctx.strokeStyle='#f2c39a'; ctx.lineWidth=9; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(-28,30); ctx.lineTo(-46,48); ctx.moveTo(28,30); ctx.lineTo(46,48); ctx.stroke();
+    if(active){ ctx.fillStyle='rgba(80,255,174,.22)'; ctx.shadowColor='#50ffae'; ctx.shadowBlur=22*state.phoneGlow; roundRect(-23,30,46,54,8,true,false); ctx.fillStyle='rgba(7,13,22,.98)'; roundRect(-18,35,36,44,7,true,false); ctx.fillStyle=`rgba(80,255,174,${.55+.35*Math.sin(state.t*12)})`; roundRect(-14,39,28,32,4,true,false); ctx.shadowBlur=0; }
+    else { ctx.fillStyle='rgba(30,38,58,.9)'; roundRect(-24,35,48,38,8,true,false); ctx.fillStyle='rgba(255,255,255,.12)'; ctx.fillRect(-16,43,32,4); }
+    ctx.restore();
+  }
+  function drawTeacher(){
+    const x=W*.5,y=H*.22; ctx.save(); ctx.fillStyle='rgba(0,0,0,.30)'; ctx.beginPath(); ctx.ellipse(x,y+88,W*.16,14,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#232f52'; roundRect(x-W*.075,y+25,W*.15,85,22,true,false); ctx.fillStyle='#ffd1a8'; ctx.beginPath(); ctx.arc(x,y,36,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#2d2440'; ctx.beginPath(); ctx.arc(x,y-12,38,Math.PI,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = state.scanAlert>.2 ? '#ff4d72' : '#6fd7ff'; ctx.lineWidth=3; ctx.shadowColor=ctx.strokeStyle; ctx.shadowBlur=12; ctx.strokeRect(x-28,y-8,22,13); ctx.strokeRect(x+6,y-8,22,13); ctx.beginPath(); ctx.moveTo(x-6,y-2); ctx.lineTo(x+6,y-2); ctx.stroke(); ctx.shadowBlur=0;
+    ctx.fillStyle='#05070d'; ctx.beginPath(); ctx.arc(x-17,y-2,3,0,Math.PI*2); ctx.arc(x+17,y-2,3,0,Math.PI*2); ctx.fill(); ctx.fillStyle='rgba(111,215,255,.9)'; roundRect(x-W*.18,y+106,W*.36,28,14,true,false); ctx.fillStyle='#07101b'; ctx.font=`900 ${Math.max(10,W*.026)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('AI CLASS MONITOR',x,y+120); ctx.restore();
+  }
+  function drawScan(){
+    if(state.blindSpot > 0){
+      ctx.save(); ctx.fillStyle='rgba(80,255,174,.12)'; roundRect(W*.17,H*.375,W*.66,42,18,true,false); ctx.fillStyle='rgba(80,255,174,.95)'; ctx.font=`1000 ${W*.032}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('담임 칠판 보는 중 · 몰폰 찬스', W*.5, H*.375+21); ctx.restore(); return;
+    }
+    const {x:tx,y:ty}=teacherEye(); const len=H*.55; const wide=state.teacherMode==='stare'?0.38:state.teacherMode==='inspect'?0.56:0.28; const a=state.scanAngle; const x1=tx+Math.sin(a-wide)*len, y1=ty+Math.cos(a-wide)*len; const x2=tx+Math.sin(a+wide)*len, y2=ty+Math.cos(a+wide)*len; const danger = scanAtPlayer() && state.phoneHeld && !state.hideHeld;
+    const grad=ctx.createRadialGradient(tx,ty,4,tx,ty,len); grad.addColorStop(0, danger?'rgba(255,77,114,.38)':'rgba(111,215,255,.27)'); grad.addColorStop(.52, danger?'rgba(255,77,114,.16)':'rgba(111,215,255,.10)'); grad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.save(); ctx.fillStyle=grad; ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(x1,y1); ctx.lineTo(x2,y2); ctx.closePath(); ctx.fill(); ctx.strokeStyle=danger?'rgba(255,77,114,.75)':'rgba(111,215,255,.45)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(x1,y1); ctx.moveTo(tx,ty); ctx.lineTo(x2,y2); ctx.stroke();
+    if(danger){ ctx.strokeStyle='rgba(255,77,114,.95)'; ctx.setLineDash([8,8]); ctx.lineWidth=3; ctx.beginPath(); ctx.arc(playerScreenX(),H*.62,44+Math.sin(state.t*18)*5,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.restore();
+  }
+  function drawRoom(){
+    const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#18203e'); g.addColorStop(.48,'#11172d'); g.addColorStop(1,'#0a0d19'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(16,35,47,.92)'; roundRect(W*.08,H*.16,W*.84,H*.18,18,true,false); ctx.strokeStyle='rgba(111,215,255,.28)'; ctx.lineWidth=2; roundRect(W*.08,H*.16,W*.84,H*.18,18,false,true);
+    ctx.fillStyle='rgba(255,255,255,.16)'; ctx.font=`900 ${W*.036}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('수업 집중도 AI 분석 중',W*.5,H*.205); ctx.font=`800 ${W*.025}px sans-serif`; ctx.fillStyle='rgba(255,255,255,.28)'; ctx.fillText('PHONE LIGHT · EYE TRACKING · SOUND SENSOR',W*.5,H*.25);
+    ctx.strokeStyle='rgba(255,255,255,.07)'; ctx.lineWidth=1; for(let i=0;i<9;i++){ const y=H*.42+i*H*.055; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); } for(let i=-5;i<=5;i++){ const x=W*.5+i*W*.13; ctx.beginPath(); ctx.moveTo(x,H*.40); ctx.lineTo(x+i*W*.08,H); ctx.stroke(); }
+    for(const d of [[.22,.50,.8],[.78,.50,.8],[.28,.63,.95],[.72,.63,.95]]){ drawDesk(W*d[0],H*d[1],W*.22*d[2],H*.06*d[2],.72); drawStudent(W*d[0],H*d[1]-H*.055,.46*d[2],false); }
+  }
+  function drawEvent(){
+    if(!state.event) return; ctx.save(); const x=W*.5, y=H*.405, w=W*.78, h=50; ctx.globalAlpha=.96; const isQ=state.event==='question', isI=state.event==='inspection'; ctx.fillStyle=isQ?'rgba(255,211,77,.18)':isI?'rgba(191,124,255,.18)':'rgba(255,77,114,.18)'; ctx.strokeStyle=isQ?'rgba(255,211,77,.72)':isI?'rgba(191,124,255,.72)':'rgba(255,77,114,.72)'; ctx.lineWidth=2; roundRect(x-w/2,y,w,h,18,true,true); ctx.fillStyle='#fff'; ctx.font=`1000 ${W*.034}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; const txt=isQ?'담임 질문! 필기하는 척':isI?'시선검사! 폰 끄고 척하기':'알림 진동! 책으로 숨기기'; ctx.fillText(txt,x,y+h*.5); const barW=w*.82; ctx.fillStyle='rgba(0,0,0,.33)'; roundRect(x-barW/2,y+h+8,barW,8,99,true,false); ctx.fillStyle=isQ?'#ffd34d':isI?'#bf7cff':'#ff4d72'; roundRect(x-barW/2,y+h+8,barW*clamp(state.eventTimer/state.eventMax,0,1),8,99,true,false); ctx.restore();
+  }
+  function drawParticles(){
+    ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle'; for(const p of state.particles){ ctx.globalAlpha=clamp(p.life,0,1); ctx.fillStyle=p.color; ctx.font=`1000 ${W*.034*p.size}px sans-serif`; ctx.shadowColor=p.color; ctx.shadowBlur=10; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillText(p.txt,0,0); ctx.restore(); } ctx.restore();
+  }
+  function render(){
+    ctx.save(); if(state.shake>0) ctx.translate(rand(-6,6)*state.shake, rand(-5,5)*state.shake);
+    drawRoom(); drawScan(); drawTeacher(); const px=playerScreenX(), py=H*.70; drawDesk(px,py,W*.38,H*.075,1); drawStudent(px,py-H*.062,.74,state.phoneHeld || state.phoneGlow>.15);
+    if(state.hideHeld || state.duck>.55){ ctx.save(); ctx.globalAlpha=.82; ctx.strokeStyle='rgba(111,215,255,.75)'; ctx.lineWidth=3; ctx.setLineDash([8,7]); roundRect(px-W*.22,py-H*.11,W*.44,H*.21,22,false,true); ctx.setLineDash([]); ctx.fillStyle='rgba(111,215,255,.12)'; roundRect(px-W*.22,py-H*.11,W*.44,H*.21,22,true,false); ctx.restore(); }
+    if(state.focus > 75){ ctx.save(); ctx.globalAlpha=(state.focus-75)/50; ctx.fillStyle='rgba(191,124,255,.10)'; ctx.beginPath(); ctx.arc(px,py-H*.07,80,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+    drawEvent(); drawParticles(); const vg=ctx.createRadialGradient(W*.5,H*.5,W*.15,W*.5,H*.5,H*.65); vg.addColorStop(.55,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.35)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); if(state.mode==='menu') { ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(0,0,W,H); } ctx.restore();
+  }
+  function loop(now){ const dt=Math.min(.033,(now-state.last)/1000||.016); state.last=now; update(dt); render(); requestAnimationFrame(loop); }
+
+  showMenu(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
